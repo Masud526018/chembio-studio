@@ -946,15 +946,32 @@ async function adminAddSubject() {
         lucide.createIcons();
     }
 
-    function adminDeleteSubject(id) {
-        const sub = appData.subjects.find(s => s.id === id);
-        if (!sub) return;
-        if (!confirm(`“${sub.name}” সাবজেক্টটি ডিলিট করতে চান?`)) return;
-        appData.subjects = appData.subjects.filter(s => s.id !== id);
-        saveData();
-        navigate('admin');
-    }
+    async function adminDeleteSubject(id) {
+    const sub = appData.subjects.find(s => String(s.id) === String(id));
+    if (!sub) return;
 
+    if (!confirm(`“${sub.name}” সাবজেক্টটি ডিলিট করতে চান?`)) return;
+
+    try {
+        const { error } = await supabaseClient
+            .from('subjects')
+            .delete()
+            .eq('id', id);
+
+        if (error) throw error;
+
+        alert('সাবজেক্ট সফলভাবে ডিলিট হয়েছে!');
+
+        await loadSubjectsFromSupabase();
+        navigate('admin');
+
+    } catch (error) {
+        console.error('Subject delete error:', error);
+        alert('Delete হয়নি! Error: ' + error.message);
+    }
+}
+
+    
     function adminAddExam() {
         const type = document.getElementById('adm-ex-type').value;
         const title = document.getElementById('adm-ex-title').value.trim();
