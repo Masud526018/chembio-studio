@@ -906,9 +906,39 @@ const featuredSubjects = [
     function closeModal(id) {
         document.getElementById(id).classList.add('hidden');
     }
+async function loadSubjectsFromSupabase() {
+    const { data, error } = await supabaseClient
+        .from('subjects')
+        .select('*')
+        .order('sort_order', { ascending: true });
 
-    // Initialize App on Home Page
+    if (error) {
+        console.error(error);
+        alert('Subject load করতে সমস্যা হয়েছে।');
+        navigate('home');
+        return;
+    }
+
+    appData.subjects = data.map(subject => ({
+        id: subject.id,
+        name: subject.name,
+        chapters: subject.chapters,
+        videos: subject.videos,
+        playlistUrl: subject.playlist_url || '#',
+        firstVideoUrl: '',
+        thumbnail: subject.thumbnail || '',
+        completed: false
+    }));
+
+    saveData();
     navigate('home');
+}
+
+
+
+    
+    // Initialize App on Home Page
+    loadSubjectsFromSupabase();
 </script>
 
 </body>
