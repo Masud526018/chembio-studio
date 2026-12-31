@@ -95,9 +95,26 @@
             <h3 class="text-lg font-bold text-gray-800">অ্যাডমিন লগইন</h3>
             <button onclick="closeModal('admin-login-modal')" class="text-gray-400 hover:text-gray-600"><i data-lucide="x"></i></button>
         </div>
-        <p class="text-xs text-gray-500 mb-3">ডেমো পাসওয়ার্ড: <b>1234</b></p>
-        <input type="password" id="admin-password" placeholder="অ্যাডমিন পিন দিন" class="w-full border border-gray-300 rounded-xl px-4 py-2.5 mb-4 focus:outline-none focus:border-emerald-500">
-        <button onclick="verifyAdmin()" class="w-full bg-emerald-600 text-white font-bold py-2.5 rounded-xl hover:bg-emerald-700 transition">লগইন করুন</button>
+        <input
+    type="email"
+    id="admin-email"
+    placeholder="Admin Email"
+    class="w-full border border-gray-300 rounded-xl px-4 py-2.5 mb-3 focus:outline-none focus:border-emerald-500"
+>
+
+<input
+    type="password"
+    id="admin-password"
+    placeholder="Admin Password"
+    class="w-full border border-gray-300 rounded-xl px-4 py-2.5 mb-4 focus:outline-none focus:border-emerald-500"
+>
+
+<button
+    onclick="verifyAdmin()"
+    class="w-full bg-emerald-600 text-white font-bold py-2.5 rounded-xl hover:bg-emerald-700 transition"
+>
+    লগইন করুন
+</button>
     </div>
 </div>
 
@@ -713,16 +730,49 @@ const featuredSubjects = [
         document.getElementById('admin-login-modal').classList.remove('hidden');
     }
 
-    function verifyAdmin() {
-        const pass = document.getElementById('admin-password').value;
-        if (pass === '1234') {
-            closeModal('admin-login-modal');
-            document.getElementById('admin-password').value = '';
-            navigate('admin');
-        } else {
-            alert('ভুল পাসওয়ার্ড! ডেমো পিন: 1234');
-        }
+    async function verifyAdmin() {
+    const email = document.getElementById('admin-email').value.trim();
+    const password = document.getElementById('admin-password').value;
+
+    if (!email || !password) {
+        return alert('Email এবং Password দিন!');
     }
+
+    try {
+        const { data, error } = await supabaseClient.auth.signInWithPassword({
+            email: email,
+            password: password
+        });
+
+        if (error) throw error;
+
+        const { data: admin, error: adminError } = await supabaseClient
+            .from('admin_users')
+            .select('user_id')
+            .eq('user_id', data.user.id)
+            .maybeSingle();
+
+        if (adminError) throw adminError;
+
+        if (!admin) {
+            await supabaseClient.auth.signOut();
+            return alert('এই Account-এর Admin Permission নেই!');
+        }
+
+        closeModal('admin-login-modal');
+
+        document.getElementById('admin-email').value = '';
+        document.getElementById('admin-password').value = '';
+
+        navigate('admin');
+
+        alert('Admin Login Successful!');
+
+    } catch (error) {
+        console.error('Admin login error:', error);
+        alert('Login Failed: ' + error.message);
+    }
+}
 
     function renderAdmin() {
         return `
