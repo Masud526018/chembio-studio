@@ -794,39 +794,78 @@ const featuredSubjects = [
     }
 
     function adminAddSubject() {
-        const editId = document.getElementById('adm-sub-edit-id').value;
-        const name = document.getElementById('adm-sub-name').value.trim();
-        const chapters = Math.max(1, parseInt(document.getElementById('adm-sub-chap').value) || 1);
-        const videos = Math.max(1, parseInt(document.getElementById('adm-sub-vid').value) || 1);
-        const url = document.getElementById('adm-sub-url').value.trim() || '#';
-        const firstVideoUrl = document.getElementById('adm-sub-first-video').value.trim();
+        
+async function adminAddSubject() {
+    const editId = document.getElementById('adm-sub-edit-id').value;
+    const name = document.getElementById('adm-sub-name').value.trim();
+    const chapters = Math.max(1, parseInt(document.getElementById('adm-sub-chap').value) || 1);
+    const videos = Math.max(1, parseInt(document.getElementById('adm-sub-vid').value) || 1);
+    const url = document.getElementById('adm-sub-url').value.trim() || '#';
+    const firstVideoUrl = document.getElementById('adm-sub-first-video').value.trim();
 
-        if (!name) return alert('সাবজেক্টের নাম দিন!');
-        if (firstVideoUrl && !extractYouTubeVideoId(firstVideoUrl)) {
-            return alert('প্রথম ভিডিওর YouTube link সঠিক নয়। Watch, youtu.be, Shorts অথবা Embed link দিন।');
-        }
+    if (!name) return alert('সাবজেক্টের নাম দিন!');
 
-        const existing = editId ? appData.subjects.find(s => String(s.id) === String(editId)) : null;
-        const thumbnail = firstVideoUrl ? getYouTubeThumbnail(firstVideoUrl) : (existing?.thumbnail || getYouTubeThumbnail(''));
+    if (firstVideoUrl && !extractYouTubeVideoId(firstVideoUrl)) {
+        return alert('প্রথম ভিডিওর YouTube link সঠিক নয়।');
+    }
+
+    const existing = editId
+        ? appData.subjects.find(s => String(s.id) === String(editId))
+        : null;
+
+    const thumbnail = firstVideoUrl
+        ? getYouTubeThumbnail(firstVideoUrl)
+        : (existing?.thumbnail || getYouTubeThumbnail(''));
+
+    const subjectData = {
+        name: name,
+        chapters: chapters,
+        videos: videos,
+        playlist_url: url,
+        thumbnail: thumbnail
+    };
+
+    const saveButton = document.getElementById('adm-sub-save-btn');
+    saveButton.disabled = true;
+    saveButton.textContent = 'Saving...';
+
+    try {
+        let result;
 
         if (existing) {
-            existing.name = name;
-            existing.chapters = chapters;
-            existing.videos = videos;
-            existing.playlistUrl = url;
-            existing.firstVideoUrl = firstVideoUrl;
-            existing.thumbnail = thumbnail;
-            saveData();
-            alert('সাবজেক্টের তথ্য সফলভাবে আপডেট হয়েছে!');
+            result = await supabaseClient
+                .from('subjects')
+                .update(subjectData)
+                .eq('id', existing.id);
         } else {
-            appData.subjects.push({
-                id: Date.now(), name, chapters, videos, completed: false,
-                playlistUrl: url, firstVideoUrl, thumbnail
-            });
-            saveData();
-            alert('নতুন সাবজেক্ট সফলভাবে যোগ করা হয়েছে!');
+            subjectData.sort_order = appData.subjects.length + 1;
+
+            result = await supabaseClient
+                .from('subjects')
+                .insert(subjectData);
         }
+
+        if (result.error) {
+            throw result.error;
+        }
+
+        alert(existing
+            ? 'সাবজেক্ট সফলভাবে আপডেট হয়েছে!'
+            : 'নতুন সাবজেক্ট সফলভাবে যোগ হয়েছে!'
+        );
+
+        await loadSubjectsFromSupabase();
         navigate('admin');
+
+    } catch (error) {
+        console.error('Subject save error:', error);
+        alert('Save হয়নি! Error: ' + error.message);
+
+    } finally {
+        saveButton.disabled = false;
+    }
+}
+
     }
 
     function adminEditSubject(id) {
