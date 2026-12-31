@@ -10,6 +10,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
     <!-- Lucide Icons -->
     <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <style>
         body {
             font-family: 'Hind Siliguri', sans-serif;
@@ -112,6 +113,27 @@
 </div>
 
 <script>
+
+
+
+    
+    // ==========================================
+// SUPABASE CONFIGURATION
+// ==========================================
+
+const SUPABASE_URL = 'https://fibtawnmkthvqawlvdjc.supabase.co';
+
+const SUPABASE_ANON_KEY = 'sb_publishable_o-iP0suqKS0nm16JW7q2cw_sGfo65y3';
+
+const supabaseClient = window.supabase.createClient(
+    SUPABASE_URL,
+    SUPABASE_ANON_KEY
+);
+
+console.log('Supabase connected successfully!');
+
+
+    
     // ==========================================
     // INITIAL STATE & LOCAL STORAGE
     // ==========================================
